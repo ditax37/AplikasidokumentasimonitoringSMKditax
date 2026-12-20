@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator Dokumentasi Monitoring PKL (.DOCX)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Library docx (v8.5.0) & FileSaver.js untuk menghasilkan .docx asli di browser -->
+    <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f3f5f8;
+            color: #1f2937;
+        }
+        /* Efek kaca tipis khas Windows 11 Mica/Acrylic */
+        .win-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        }
+        /* Simulasi Kertas A4 */
+        .a4-paper {
+            width: 100%;
+            max-width: 794px;
+            aspect-ratio: 210 / 297;
+            min-height: 1122px;
+            background: #ffffff;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
+            font-family: 'Calibri', 'Arial', sans-serif;
+            color: #000000;
+            display: flex;
+            flex-direction: column;
+        }
+        .doc-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            flex: 1;
+        }
+        .doc-table td {
+            border: 1.5px solid #000000;
+            vertical-align: middle;
+            text-align: center;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .drag-over {
+            border-color: #0067c0 !important;
+            background-color: #eff6ff !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header / Titlebar Windows 11 Style -->
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 py-3">
+        <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0067c0] to-[#005a9e] text-white flex items-center justify-center shadow-sm shrink-0">
+                    <i data-lucide="file-text" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Dokumentasi Monitoring PKL</h1>
+                    <p class="text-xs text-slate-500">Pembuat Dokumen Microsoft Word (.docx) Otomatis</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="btnReset" type="button"
+                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 text-sm font-medium transition shadow-sm cursor-pointer">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span>Reset</span>
+                </button>
+                <button id="btnDownload" type="button"
+                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#0067c0] hover:bg-[#005a9e] active:bg-[#004c87] text-white text-sm font-semibold transition shadow-sm cursor-pointer">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Unduh File .DOCX</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content: 2 Panel Layout -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- PANEL KIRI: Input & Pengaturan -->
+        <section class="lg:col-span-5 xl:col-span-4 space-y-4">
+            <!-- Pengaturan Dokumen -->
+            <div class="win-card rounded-2xl p-5 space-y-4">
+                <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
+                    <i data-lucide="settings-2" class="w-4 h-4 text-[#0067c0]"></i>
+                    <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wide">Pengaturan Dokumen</h2>
+                </div>
+
+                <!-- Tanggal Monitoring -->
+                <div>
+                    <label for="inputTanggal" class="block text-sm font-medium text-slate-700 mb-1.5">
+                        Tanggal Monitoring
+                    </label>
+                    <input type="date" id="inputTanggal"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#0067c0]/30 focus:border-[#0067c0] transition">
+                    <p class="text-xs text-slate-500 mt-1.5">
+                        Format di dokumen: <span id="tanggalFormatHint" class="font-semibold text-slate-700">18/12/2026</span>
+                    </p>
+                </div>
+
+                <!-- Pilihan Jumlah Tempat (1-6) -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2">
+                        Jumlah Tempat Monitoring (1 – 6)
+                    </label>
+                    <div id="countButtons" class="grid grid-cols-6 gap-2">
+                        <!-- Diisi oleh JS -->
+                    </div>
+                    <p class="text-xs text-slate-500 mt-2 flex items-start gap-1.5">
+                        <i data-lucide="info" class="w-3.5 h-3.5 text-[#0067c0] shrink-0 mt-0.5"></i>
+                        <span id="layoutHint">Jumlah ganjil: tempat terakhir otomatis melebar penuh (2 kolom).</span>
+                    </p>
+                </div>
+
+                <!-- Pengaturan Stok, Reuse & AI -->
+                <div class="pt-3 border-t border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-1.5">
+                            <i data-lucide="layers" class="w-3.5 h-3.5 text-[#0067c0]"></i>
+                            Manajemen Stok & AI
+                        </span>
+                        <button id="btnRotateStock" type="button"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0067c0] text-[11px] font-semibold transition cursor-pointer">
+                            <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                            <span>Rotasi Stok</span>
+                        </button>
+                    </div>
+
+                    <!-- Toggle Reuse -->
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                        <label class="flex items-start justify-between gap-3 cursor-pointer">
+                            <div>
+                                <p class="text-xs font-semibold text-slate-800">Gunakan Kembali Gambar yang Sudah Pernah Digunakan</p>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Ambil ulang foto lama jika stok baru di suatu lokasi sudah habis.</p>
+                            </div>
+                            <div class="relative inline-flex items-center shrink-0 mt-0.5">
+                                <input type="checkbox" id="toggleReuse" class="sr-only peer">
+                                <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-[#0067c0] transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+                            </div>
+                        </label>
+
+                        <!-- Toggle AI Warna Baju -->
+                        <label class="flex items-start justify-between gap-3 pt-2 border-t border-slate-200/80 cursor-pointer" id="aiToggleWrapper">
+                            <div>
+                                <p class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-600"></i>
+                                    <span>Edit Warna Baju dengan AI</span>
+                                </p>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Khusus gambar pakai ulang (Reuse). Mengganti warna baju kaos polo berkerah secara otomatis.</p>
+                                <p id="aiToggleNotice" class="hidden text-[11px] text-amber-700 font-medium mt-1">
+                                    Aktifkan fitur Reuse terlebih dahulu untuk menggunakan Edit AI.
+                                </p>
+                            </div>
+                            <div class="relative inline-flex items-center shrink-0 mt-0.5">
+                                <input type="checkbox" id="toggleAI" class="sr-only peer" disabled>
+                                <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:bg-indigo-600 peer-disabled:opacity-60 transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Daftar Form Tempat PKL -->
+            <div class="space-y-3" id="placesFormContainer">
+                <!-- Kartu input per tempat dirender di sini oleh JS -->
+            </div>
+        </section>
+
+        <!-- PANEL KANAN: Live Preview Dokumen A4 -->
+        <section class="lg:col-span-7 xl:col-span-8 flex flex-col items-center">
+            <div class="w-full max-w-[794px] flex items-center justify-between mb-3 px-1">
+                <div class="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                    <i data-lucide="eye" class="w-4 h-4 text-[#0067c0]"></i>
+                    <span>Live Preview Dokumen (A4)</span>
+                </div>
+                <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-blue-50 text-[#0067c0] border border-blue-100">
+                    DOKUMENTASI MONITORING.docx
+                </span>
+            </div>
+
+            <!-- Kertas A4 -->
+            <div class="a4-paper rounded-xl p-5 sm:p-7 md:p-8 transition-all">
+                <!-- Judul Tetap -->
+                <h2 class="text-center font-bold text-lg sm:text-xl tracking-wide uppercase mb-1 text-black">
+                    DOKUMENTASI MONITORING
+                </h2>
+
+                <!-- Tanggal -->
+                <p class="text-left text-sm sm:text-base mb-3 text-black">
+                    Tanggal: <span id="previewTanggal">18/12/2026</span>
+                </p>
+
+                <!-- Tabel Preview 2 Kolom -->
+                <table class="doc-table" id="previewTable">
+                    <!-- Dirender dinamis oleh JS -->
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast Notification (Pengganti alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div id="toastBox" class="flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm font-medium bg-slate-900 text-white max-w-sm">
+            <i id="toastIcon" data-lucide="check-circle-2" class="w-4 h-4 shrink-0 text-emerald-400"></i>
+            <span id="toastMessage">Berhasil!</span>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Reset (Pengganti confirm) -->
+    <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-6 space-y-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Reset Semua Data?</h3>
+                    <p class="text-xs text-slate-500">Semua foto dan nama tempat yang sudah diisi akan dihapus.</p>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button id="btnCancelReset" type="button"
+                    class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
+                    Batal
+                </button>
+                <button id="btnConfirmReset" type="button"
+                    class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold cursor-pointer">
+                    Ya, Reset
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================
+        // STATE APLIKASI
+        // =========================
+        const MAX_PLACES = 6;
+        const DEFAULT_COUNT = 5; // Sesuai contoh user (1-5 dengan item 5 colspan=2)
+        const AI_SHIRT_PROMPT = "ganti warna baju dengan warna berbeda seperti biru dongker, hijau tua, merah tua serta warna lain yang tidak terlalu terang, jenis baju adalah kaos polo berkerah, gunakan baju kaos polo dengan warna polos tanpa pola khusus, tanpa logo atau ornamen seperti bendera, pertahankan detail wajah dan lokasi hanya ganti warna baju saja";
+
+        const state = {
+            count: DEFAULT_COUNT,
+            dateValue: '2026-12-18', // format YYYY-MM-DD untuk input[type=date]
+            reuseUsedImages: false,
+            aiEditEnabled: false,
+            places: Array.from({ length: MAX_PLACES }, (_, i) => ({
+                id: i + 1,
+                name: '',
+                stock: [], // Array item: { uid, dataUrl, width, height, mime, fileName, used, isReused, aiEdited, originalDataUrl, aiLoading }
+                activeUid: null
+            }))
+        };
+
+        // Helper untuk mendapatkan gambar aktif di suatu tempat
+        function getActiveImage(place) {
+            if (!place.activeUid || !place.stock.length) return null;
+            return place.stock.find(item => item.uid === place.activeUid) || null;
+        }
+
+        // Memilih gambar aktif secara otomatis berdasarkan stok dan pengaturan Reuse
+        function selectBestImageForPlace(place, forceNext = false) {
+            if (!place.stock.length) {
+                place.activeUid = null;
+                return null;
+            }
+
+            const unused = place.stock.filter(item => !item.used);
+
+            if (unused.length > 0) {
+                if (forceNext && place.activeUid) {
+                    const currentIdx = unused.findIndex(item => item.uid === place.activeUid);
+                    const nextItem = unused[(currentIdx + 1) % unused.length];
+                    nextItem.isReused = false;
+                    place.activeUid = nextItem.uid;
+                    return nextItem;
+                }
+                const currentIsUnused = unused.find(item => item.uid === place.activeUid);
+                const chosen = currentIsUnused || unused[0];
+                chosen.isReused = false;
+                place.activeUid = chosen.uid;
+                return chosen;
+            }
+
+            // Jika semua stok sudah terpakai
+            if (state.reuseUsedImages) {
+                let nextIdx = 0;
+                if (place.activeUid) {
+                    const currIdx = place.stock.findIndex(item => item.uid === place.activeUid);
+                    nextIdx = forceNext ? (currIdx + 1) % place.stock.length : (currIdx >= 0 ? currIdx : 0);
+                }
+                const reusedItem = place.stock[nextIdx];
+                reusedItem.isReused = true;
+                place.activeUid = reusedItem.uid;
+                return reusedItem;
+            }
+
+            place.activeUid = null;
+            return null;
+        }
+
+        // =========================
+        // HELPER TANGGAL & TOAST
+        // =========================
+        function formatDateToID(isoDate) {
+            if (!isoDate) return 'dd/mm/yyyy';
+            const parts = isoDate.split('-');
+            if (parts.length !== 3) return 'dd/mm/yyyy';
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        let toastTimer = null;
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const box = document.getElementById('toastBox');
+            const msg = document.getElementById('toastMessage');
+            const icon = document.getElementById('toastIcon');
+
+            msg.textContent = message;
+            if (type === 'error') {
+                box.className = 'flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm font-medium bg-red-600 text-white max-w-sm';
+                icon.setAttribute('data-lucide', 'alert-circle');
+                icon.className = 'w-4 h-4 shrink-0 text-white';
+            } else if (type === 'info') {
+                box.className = 'flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm font-medium bg-[#0067c0] text-white max-w-sm';
+                icon.setAttribute('data-lucide', 'info');
+                icon.className = 'w-4 h-4 shrink-0 text-white';
+            } else {
+                box.className = 'flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm font-medium bg-slate-900 text-white max-w-sm';
+                icon.setAttribute('data-lucide', 'check-circle-2');
+                icon.className = 'w-4 h-4 shrink-0 text-emerald-400';
+            }
+            lucide.createIcons();
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 3200);
+        }
+
+        // =========================
+        // PROSES GAMBAR (MULTI-UPLOAD, VALIDASI & UKURAN)
+        // =========================
+        function processImageFile(file) {
+            return new Promise((resolve, reject) => {
+                if (!file || !file.type.startsWith('image/')) {
+                    reject(new Error('File bukan gambar'));
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const dataUrl = e.target.result;
+                    const img = new Image();
+                    img.onload = function () {
+                        let finalDataUrl = dataUrl;
+                        let finalMime = file.type;
+                        if (file.type !== 'image/png' && file.type !== 'image/jpeg') {
+                            const canvas = document.createElement('canvas');
+                            canvas.width = img.naturalWidth;
+                            canvas.height = img.naturalHeight;
+                            const ctx = canvas.getContext('2d');
+                            ctx.fillStyle = '#ffffff';
+                            ctx.fillRect(0, 0, canvas.width, canvas.height);
+                            ctx.drawImage(img, 0, 0);
+                            finalDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+                            finalMime = 'image/jpeg';
+                        }
+                        resolve({
+                            uid: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+                            dataUrl: finalDataUrl,
+                            originalDataUrl: finalDataUrl,
+                            width: img.naturalWidth,
+                            height: img.naturalHeight,
+                            mime: finalMime,
+                            fileName: file.name,
+                            used: false,
+                            isReused: false,
+                            aiEdited: false,
+                            aiLoading: false
+                        });
+                    };
+                    img.onerror = () => reject(new Error('Gagal membaca gambar'));
+                    img.src = dataUrl;
+                };
+                reader.onerror = () => reject(new Error('Gagal membaca file'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleMultipleImageFiles(placeIndex, fileList) {
+            const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
+            if (!files.length) {
+                showToast('Harap pilih file gambar (JPG, PNG, atau WebP).', 'error');
+                return;
+            }
+
+            let addedCount = 0;
+            const place = state.places[placeIndex];
+
+            for (const file of files) {
+                try {
+                    const imgObj = await processImageFile(file);
+                    place.stock.push(imgObj);
+                    addedCount++;
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+
+            if (addedCount > 0) {
+                if (!place.activeUid) {
+                    selectBestImageForPlace(place, false);
+                }
+                renderForms();
+                renderPreview();
+                showToast(`${addedCount} foto ditambahkan ke stok Tempat ${placeIndex + 1}.`);
+            } else {
+                showToast('Gagal memuat gambar yang dipilih.', 'error');
+            }
+        }
+
+        function removeStockImage(placeIndex, uid) {
+            const place = state.places[placeIndex];
+            place.stock = place.stock.filter(item => item.uid !== uid);
+            if (place.activeUid === uid) {
+                place.activeUid = null;
+                selectBestImageForPlace(place, false);
+            }
+            renderForms();
+            renderPreview();
+        }
+
+        function resetPlaceUsedStatus(placeIndex) {
+            const place = state.places[placeIndex];
+            place.stock.forEach(item => {
+                item.used = false;
+                item.isReused = false;
+            });
+            selectBestImageForPlace(place, false);
+            renderForms();
+            renderPreview();
+            showToast(`Status terpakai untuk Tempat ${placeIndex + 1} direset.`, 'info');
+        }
+
+        // =========================
+        // EDIT WARNA BAJU DENGAN GEMINI API
+        // =========================
+        async function fetchWithBackoff(url, options, maxRetries = 3) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const res = await fetch(url, options);
+                    if (res.ok) return res;
+                    if (res.status !== 429 && res.status < 500) return res;
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                }
+                await new Promise(r => setTimeout(r, delay));
+                delay *= 2;
+            }
+            throw new Error('Permintaan AI gagal setelah beberapa percobaan.');
+        }
+
+        async function editShirtWithAI(placeIndex, uid) {
+            if (!state.reuseUsedImages || !state.aiEditEnabled) {
+                showToast('Aktifkan fitur Reuse dan Edit Warna Baju AI terlebih dahulu.', 'error');
+                return;
+            }
+
+            const place = state.places[placeIndex];
+            const item = place.stock.find(img => img.uid === uid);
+            if (!item) return;
+
+            item.aiLoading = true;
+            renderForms();
+            renderPreview();
+
+            try {
+                const sourceUrl = item.originalDataUrl || item.dataUrl;
+                const base64Data = sourceUrl.split(',')[1];
+                const mimeType = item.mime || 'image/jpeg';
+
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{
+                        role: "user",
+                        parts: [
+                            { text: AI_SHIRT_PROMPT },
+                            {
+                                inlineData: {
+                                    mimeType: mimeType,
+                                    data: base64Data
+                                }
+                            }
+                        ]
+                    }],
+                    generationConfig: {
+                        responseModalities: ['IMAGE']
+                    }
+                };
+
+                const response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+
+                if (!part || !part.inlineData?.data) {
+                    throw new Error('Respons AI tidak berisi gambar.');
+                }
+
+                const newMime = part.inlineData.mimeType || 'image/png';
+                const newDataUrl = `data:${newMime};base64,${part.inlineData.data}`;
+
+                await new Promise((resolve) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        item.dataUrl = newDataUrl;
+                        item.mime = newMime;
+                        item.width = img.naturalWidth;
+                        item.height = img.naturalHeight;
+                        item.aiEdited = true;
+                        item.isReused = true;
+                        resolve();
+                    };
+                    img.onerror = () => resolve();
+                    img.src = newDataUrl;
+                });
+
+                showToast(`Warna baju pada foto Tempat ${placeIndex + 1} berhasil diedit AI!`);
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal mengedit warna baju dengan AI. Coba lagi nanti.', 'error');
+            } finally {
+                item.aiLoading = false;
+                renderForms();
+                renderPreview();
+            }
+        }
+
+        // =========================
+        // RENDER TOMBOL JUMLAH TEMPAT
+        // =========================
+        function renderCountButtons() {
+            const container = document.getElementById('countButtons');
+            container.innerHTML = '';
+
+            for (let i = 1; i <= MAX_PLACES; i++) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const isActive = state.count === i;
+                btn.className = isActive
+                    ? 'py-2.5 rounded-xl bg-[#0067c0] text-white font-bold text-sm shadow-sm transition cursor-pointer'
+                    : 'py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition cursor-pointer';
+                btn.textContent = i;
+                btn.addEventListener('click', () => {
+                    state.count = i;
+                    renderCountButtons();
+                    renderForms();
+                    renderPreview();
+                });
+                container.appendChild(btn);
+            }
+
+            const hint = document.getElementById('layoutHint');
+            if (state.count % 2 === 1) {
+                hint.textContent = `Jumlah ganjil (${state.count}): Tempat ${state.count} otomatis melebar penuh di tengah (2 kolom).`;
+            } else {
+                hint.textContent = `Jumlah genap (${state.count}): Semua tempat tampil rapi berpasangan 2 kolom.`;
+            }
+        }
+
+        // =========================
+        // RENDER FORM INPUT PER TEMPAT
+        // =========================
+        function renderForms() {
+            const container = document.getElementById('placesFormContainer');
+            container.innerHTML = '';
+
+            for (let i = 0; i < state.count; i++) {
+                const place = state.places[i];
+                const activeImg = getActiveImage(place);
+                const unusedCount = place.stock.filter(s => !s.used).length;
+                const usedCount = place.stock.filter(s => s.used).length;
+                const allUsed = place.stock.length > 0 && unusedCount === 0;
+                const isFullWidth = (state.count % 2 === 1) && (i === state.count - 1);
+
+                const card = document.createElement('div');
+                card.className = 'win-card rounded-2xl p-4 space-y-3';
+
+                const stockHtml = place.stock.length > 0 ? `
+                    <div class="space-y-2 pt-1">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="font-semibold text-slate-600">
+                                Stok: ${place.stock.length} foto
+                                <span class="text-emerald-600">(${unusedCount} baru</span>,
+                                <span class="text-slate-500">${usedCount} terpakai)</span>
+                            </span>
+                            ${usedCount > 0 ? `
+                                <button type="button" class="btn-reset-used text-[11px] font-semibold text-[#0067c0] hover:underline cursor-pointer" data-index="${i}">
+                                    Reset Status
+                                </button>
+                            ` : ''}
+                        </div>
+                        <div class="grid grid-cols-4 sm:grid-cols-5 gap-2">
+                            ${place.stock.map((item) => {
+                                const isSelected = item.uid === place.activeUid;
+                                return `
+                                    <div class="thumb-item relative group rounded-lg overflow-hidden border-2 ${isSelected ? 'border-[#0067c0] ring-2 ring-[#0067c0]/20' : 'border-slate-200'} bg-white aspect-square cursor-pointer"
+                                         data-index="${i}" data-uid="${item.uid}" title="${escapeHtml(item.fileName)}">
+                                        <img src="${item.dataUrl}" alt="${escapeHtml(item.fileName)}" class="w-full h-full object-cover ${item.used && !isSelected ? 'opacity-60' : ''}">
+                                        ${item.aiLoading ? `
+                                            <div class="absolute inset-0 bg-slate-900/60 flex items-center justify-center">
+                                                <div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                            </div>
+                                        ` : ''}
+                                        ${item.used ? `
+                                            <span class="absolute bottom-0 inset-x-0 bg-slate-900/75 text-white text-[9px] font-semibold text-center py-0.5 leading-tight">
+                                                Terpakai
+                                            </span>
+                                        ` : `
+                                            <span class="absolute bottom-0 inset-x-0 bg-emerald-600/85 text-white text-[9px] font-semibold text-center py-0.5 leading-tight">
+                                                Baru
+                                            </span>
+                                        `}
+                                        ${item.aiEdited ? `
+                                            <span class="absolute top-0.5 left-0.5 bg-indigo-600 text-white text-[8px] font-bold px-1 rounded">
+                                                AI
+                                            </span>
+                                        ` : ''}
+                                        <button type="button" class="btn-del-stock absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition cursor-pointer"
+                                                data-index="${i}" data-uid="${item.uid}" title="Hapus foto">
+                                            ×
+                                        </button>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                ` : '';
+
+                const warningHtml = allUsed && !state.reuseUsedImages ? `
+                    <div class="flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5 text-amber-600"></i>
+                        <span>Semua stok gambar di tempat ini sudah terpakai. Unggah foto baru atau aktifkan sakelar <strong>Reuse</strong>.</span>
+                    </div>
+                ` : '';
+
+                const reuseAiActionHtml = (activeImg && activeImg.isReused && state.reuseUsedImages && state.aiEditEnabled) ? `
+                    <button type="button" class="btn-ai-edit w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold transition shadow-sm cursor-pointer"
+                            data-index="${i}" data-uid="${activeImg.uid}" ${activeImg.aiLoading ? 'disabled' : ''}>
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        <span>${activeImg.aiLoading ? 'AI Sedang Mengedit Baju...' : 'Proses AI Warna Baju'}</span>
+                    </button>
+                ` : '';
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-[#0067c0]/10 text-[#0067c0] text-xs font-bold flex items-center justify-center">
+                                ${i + 1}
+                            </span>
+                            <h3 class="text-sm font-bold text-slate-800">Tempat ${i + 1}</h3>
+                            ${activeImg?.isReused ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-[#0067c0] border border-blue-200">Reuse</span>` : ''}
+                            ${activeImg?.aiEdited ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">Diedit AI</span>` : ''}
+                        </div>
+                        ${isFullWidth
+                            ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">Colspan 2</span>`
+                            : ''
+                        }
+                    </div>
+
+                    <!-- Dropzone Multi-Upload Gambar -->
+                    <div class="dropzone relative border-2 border-dashed border-slate-300 bg-slate-50/60 hover:border-[#0067c0] hover:bg-blue-50/30 rounded-xl p-3 text-center transition cursor-pointer"
+                         data-index="${i}">
+                        <input type="file" accept="image/*" multiple class="hidden file-input" data-index="${i}" id="fileInput-${i}">
+                        <div class="py-1.5 flex flex-col items-center gap-1">
+                            <i data-lucide="image-plus" class="w-5 h-5 text-[#0067c0]"></i>
+                            <p class="text-xs font-medium text-slate-700">
+                                <span class="text-[#0067c0] font-semibold">Upload stok foto</span> (bisa pilih banyak) atau seret ke sini
+                            </p>
+                        </div>
+                    </div>
+
+                    ${warningHtml}
+                    ${reuseAiActionHtml}
+                    ${stockHtml}
+
+                    <!-- Input Nama Tempat -->
+                    <div>
+                        <label for="placeName-${i}" class="block text-xs font-semibold text-slate-600 mb-1">
+                            Nama Tempat (DUDI / Hotel / Industri)
+                        </label>
+                        <input type="text" id="placeName-${i}" data-index="${i}"
+                            value="${escapeHtml(place.name)}"
+                            placeholder="Contoh: Hotel Grand Bali / PT. Maju Jaya"
+                            class="place-name-input w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0067c0]/30 focus:border-[#0067c0] transition">
+                    </div>
+                `;
+
+                container.appendChild(card);
+            }
+
+            lucide.createIcons();
+
+            // Event Listener: Input Nama Tempat
+            container.querySelectorAll('.place-name-input').forEach(input => {
+                input.addEventListener('input', (e) => {
+                    const idx = Number(e.target.dataset.index);
+                    state.places[idx].name = e.target.value;
+                    renderPreview();
+                });
+            });
+
+            // Event Listener: Dropzone klik & drag-drop (multi-upload)
+            container.querySelectorAll('.dropzone').forEach(zone => {
+                const idx = Number(zone.dataset.index);
+                const fileInput = zone.querySelector('.file-input');
+
+                zone.addEventListener('click', () => fileInput.click());
+
+                zone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    zone.classList.add('drag-over');
+                });
+
+                zone.addEventListener('dragleave', () => {
+                    zone.classList.remove('drag-over');
+                });
+
+                zone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    zone.classList.remove('drag-over');
+                    if (e.dataTransfer && e.dataTransfer.files.length > 0) {
+                        handleMultipleImageFiles(idx, e.dataTransfer.files);
+                    }
+                });
+
+                fileInput.addEventListener('change', (e) => {
+                    if (e.target.files && e.target.files.length > 0) {
+                        handleMultipleImageFiles(idx, e.target.files);
+                        e.target.value = '';
+                    }
+                });
+            });
+
+            // Event Listener: Pilih thumbnail aktif
+            container.querySelectorAll('.thumb-item').forEach(thumb => {
+                thumb.addEventListener('click', (e) => {
+                    if (e.target.closest('.btn-del-stock')) return;
+                    const idx = Number(thumb.dataset.index);
+                    const uid = thumb.dataset.uid;
+                    const place = state.places[idx];
+                    const chosen = place.stock.find(s => s.uid === uid);
+                    if (!chosen) return;
+
+                    if (chosen.used && !state.reuseUsedImages) {
+                        showToast('Aktifkan sakelar Reuse untuk memilih kembali foto yang sudah terpakai.', 'info');
+                        return;
+                    }
+
+                    chosen.isReused = chosen.used;
+                    place.activeUid = uid;
+                    renderForms();
+                    renderPreview();
+                });
+            });
+
+            // Event Listener: Hapus 1 foto stok
+            container.querySelectorAll('.btn-del-stock').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    removeStockImage(Number(btn.dataset.index), btn.dataset.uid);
+                });
+            });
+
+            // Event Listener: Reset status terpakai per tempat
+            container.querySelectorAll('.btn-reset-used').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    resetPlaceUsedStatus(Number(btn.dataset.index));
+                });
+            });
+
+            // Event Listener: Proses AI Warna Baju
+            container.querySelectorAll('.btn-ai-edit').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    editShirtWithAI(Number(btn.dataset.index), btn.dataset.uid);
+                });
+            });
+        }
+
+        function escapeHtml(text) {
+            return (text || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // =========================
+        // RENDER LIVE PREVIEW A4
+        // =========================
+        function renderPreview() {
+            const formattedDate = formatDateToID(state.dateValue);
+            document.getElementById('previewTanggal').textContent = formattedDate;
+            document.getElementById('tanggalFormatHint').textContent = formattedDate;
+
+            const table = document.getElementById('previewTable');
+            table.innerHTML = '';
+
+            for (let i = 0; i < state.count; i += 2) {
+                const isSingleLast = (i + 1 >= state.count);
+                const p1 = state.places[i];
+                const p2 = isSingleLast ? null : state.places[i + 1];
+
+                // Baris Gambar
+                const trImg = document.createElement('tr');
+                trImg.appendChild(createPreviewImageCell(p1, isSingleLast));
+                if (!isSingleLast) {
+                    trImg.appendChild(createPreviewImageCell(p2, false));
+                }
+                table.appendChild(trImg);
+
+                // Baris Nama Tempat
+                const trName = document.createElement('tr');
+                trName.appendChild(createPreviewNameCell(p1, isSingleLast));
+                if (!isSingleLast) {
+                    trName.appendChild(createPreviewNameCell(p2, false));
+                }
+                table.appendChild(trName);
+            }
+        }
+
+        function createPreviewImageCell(place, isColspan) {
+            const totalRows = Math.ceil(state.count / 2);
+            const targetHeightPx = totalRows === 1 ? 860 : totalRows === 2 ? 415 : 265;
+
+            const td = document.createElement('td');
+            if (isColspan) td.colSpan = 2;
+            td.className = 'p-1 bg-white relative overflow-hidden';
+            td.style.height = `${targetHeightPx}px`;
+
+            const activeImg = getActiveImage(place);
+            if (activeImg) {
+                const img = document.createElement('img');
+                img.src = activeImg.dataUrl;
+                img.alt = `Gambar ${place.id}`;
+                img.className = 'w-full h-full object-cover object-center block';
+                img.style.height = `${targetHeightPx - 8}px`;
+                td.appendChild(img);
+
+                if (activeImg.aiLoading) {
+                    const overlay = document.createElement('div');
+                    overlay.className = 'absolute inset-0 bg-white/80 flex flex-col items-center justify-center gap-2 text-indigo-700 text-xs font-semibold';
+                    overlay.innerHTML = `<div class="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div><span>Mengedit warna baju...</span>`;
+                    td.appendChild(overlay);
+                }
+            } else {
+                const placeholder = document.createElement('div');
+                placeholder.className = 'flex flex-col items-center justify-center h-full text-slate-400 text-xs sm:text-sm select-none';
+                placeholder.innerHTML = `<span class="font-medium">Gambar ${place.id}</span>`;
+                td.appendChild(placeholder);
+            }
+            return td;
+        }
+
+        function createPreviewNameCell(place, isColspan) {
+            const td = document.createElement('td');
+            if (isColspan) td.colSpan = 2;
+            td.className = 'px-3 py-2 text-center font-medium text-sm sm:text-base text-black';
+            td.textContent = place.name.trim() !== '' ? place.name.trim() : 'Nama Tempat';
+            if (place.name.trim() === '') {
+                td.classList.add('text-slate-400');
+            }
+            return td;
+        }
+
+        // =========================
+        // GENERATE & UNDUH FILE .DOCX
+        // =========================
+        function dataUrlToUint8Array(dataUrl) {
+            const base64 = dataUrl.split(',')[1];
+            const binaryString = atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes;
+        }
+
+        function getFittedDimensions(natW, natH, maxW, maxH) {
+            if (!natW || !natH) return { width: maxW, height: maxH };
+            const ratio = Math.min(maxW / natW, maxH / natH);
+            return {
+                width: Math.max(1, Math.round(natW * ratio)),
+                height: Math.max(1, Math.round(natH * ratio))
+            };
+        }
+
+        // Memotong tengah (center-crop) gambar agar pas memenuhi sel tabel tanpa distorsi
+        function cropImageToTargetRatio(dataUrl, targetWidth, targetHeight) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                    const srcW = img.naturalWidth;
+                    const srcH = img.naturalHeight;
+                    const targetRatio = targetWidth / targetHeight;
+                    const srcRatio = srcW / srcH;
+
+                    let sX = 0, sY = 0, sW = srcW, sH = srcH;
+                    if (srcRatio > targetRatio) {
+                        // Foto terlalu lebar (landscape) -> crop sisi kiri & kanan
+                        sW = Math.round(srcH * targetRatio);
+                        sX = Math.round((srcW - sW) / 2);
+                    } else if (srcRatio < targetRatio) {
+                        // Foto terlalu tinggi -> crop sisi atas & bawah
+                        sH = Math.round(srcW / targetRatio);
+                        sY = Math.round((srcH - sH) / 2);
+                    }
+
+                    const canvas = document.createElement('canvas');
+                    // Skala 2x untuk kualitas cetak yang tajam
+                    canvas.width = Math.max(1, Math.round(targetWidth * 2));
+                    canvas.height = Math.max(1, Math.round(targetHeight * 2));
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, sX, sY, sW, sH, 0, 0, canvas.width, canvas.height);
+                    resolve(canvas.toDataURL('image/jpeg', 0.92));
+                };
+                img.onerror = () => resolve(dataUrl);
+                img.src = dataUrl;
+            });
+        }
+
+        async function generateDocx() {
+            if (typeof window.docx === 'undefined' || typeof window.saveAs === 'undefined') {
+                showToast('Library pembuat Word belum termuat. Periksa koneksi internet Anda.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btnDownload');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span>Membuat file...</span>`;
+
+            try {
+                const {
+                    Document,
+                    Packer,
+                    Paragraph,
+                    TextRun,
+                    Table,
+                    TableRow,
+                    TableCell,
+                    WidthType,
+                    AlignmentType,
+                    BorderStyle,
+                    ImageRun,
+                    VerticalAlign
+                } = window.docx;
+
+                const thinBorder = { style: BorderStyle.SINGLE, size: 6, color: '000000' };
+                const cellBorders = {
+                    top: thinBorder,
+                    bottom: thinBorder,
+                    left: thinBorder,
+                    right: thinBorder
+                };
+
+                const tableRows = [];
+                const totalRows = Math.ceil(state.count / 2);
+                const cellMaxH = totalRows === 1 ? 820 : totalRows === 2 ? 400 : 258;
+
+                for (let i = 0; i < state.count; i += 2) {
+                    const isSingleLast = (i + 1 >= state.count);
+                    const p1 = state.places[i];
+                    const p2 = isSingleLast ? null : state.places[i + 1];
+
+                    // --- Baris Gambar ---
+                    const imgCells = [
+                        await buildDocxImageCell(p1, isSingleLast, cellMaxH, cellBorders, { TableCell, Paragraph, TextRun, ImageRun, AlignmentType, VerticalAlign, WidthType })
+                    ];
+                    if (!isSingleLast) {
+                        imgCells.push(
+                            await buildDocxImageCell(p2, false, cellMaxH, cellBorders, { TableCell, Paragraph, TextRun, ImageRun, AlignmentType, VerticalAlign, WidthType })
+                        );
+                    }
+                    tableRows.push(new TableRow({ children: imgCells }));
+
+                    // --- Baris Nama Tempat ---
+                    const nameCells = [
+                        buildDocxNameCell(p1, isSingleLast, cellBorders, { TableCell, Paragraph, TextRun, AlignmentType, VerticalAlign, WidthType })
+                    ];
+                    if (!isSingleLast) {
+                        nameCells.push(
+                            buildDocxNameCell(p2, false, cellBorders, { TableCell, Paragraph, TextRun, AlignmentType, VerticalAlign, WidthType })
+                        );
+                    }
+                    tableRows.push(new TableRow({ children: nameCells }));
+                }
+
+                const doc = new Document({
+                    sections: [
+                        {
+                            properties: {
+                                page: {
+                                    size: {
+                                        width: 11906, // A4 width (twips)
+                                        height: 16838 // A4 height (twips)
+                                    },
+                                    margin: {
+                                        top: 567,    // ~10mm (0.4in)
+                                        right: 567,
+                                        bottom: 567,
+                                        left: 567
+                                    }
+                                }
+                            },
+                            children: [
+                                // Judul Tetap
+                                new Paragraph({
+                                    alignment: AlignmentType.CENTER,
+                                    spacing: { after: 100 },
+                                    children: [
+                                        new TextRun({
+                                            text: 'DOKUMENTASI MONITORING',
+                                            bold: true,
+                                            size: 32, // 16pt
+                                            font: 'Calibri',
+                                            color: '000000'
+                                        })
+                                    ]
+                                }),
+                                // Tanggal
+                                new Paragraph({
+                                    alignment: AlignmentType.LEFT,
+                                    spacing: { after: 120 },
+                                    children: [
+                                        new TextRun({
+                                            text: `Tanggal: ${formatDateToID(state.dateValue)}`,
+                                            size: 24, // 12pt
+                                            font: 'Calibri',
+                                            color: '000000'
+                                        })
+                                    ]
+                                }),
+                                // Tabel 2 Kolom memenuhi lebar cetak A4
+                                new Table({
+                                    width: {
+                                        size: 100,
+                                        type: WidthType.PERCENTAGE
+                                    },
+                                    columnWidths: [5386, 5386],
+                                    rows: tableRows
+                                })
+                            ]
+                        }
+                    ]
+                });
+
+                const blob = await Packer.toBlob(doc);
+                window.saveAs(blob, 'DOKUMENTASI MONITORING.docx');
+
+                // Tandai gambar yang baru diunduh sebagai "sudah digunakan" dan rotasi ke stok berikutnya
+                for (let i = 0; i < state.count; i++) {
+                    const place = state.places[i];
+                    const activeImg = getActiveImage(place);
+                    if (activeImg) {
+                        activeImg.used = true;
+                    }
+                    selectBestImageForPlace(place, true);
+                }
+                renderForms();
+                renderPreview();
+
+                showToast('File DOKUMENTASI MONITORING.docx berhasil diunduh & stok foto otomatis diperbarui!');
+            } catch (err) {
+                console.error(err);
+                showToast('Terjadi kesalahan saat membuat file .docx.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+            }
+        }
+
+        async function buildDocxImageCell(place, isColspan, targetH, borders, lib) {
+            const { TableCell, Paragraph, TextRun, ImageRun, AlignmentType, VerticalAlign, WidthType } = lib;
+            const activeImg = getActiveImage(place);
+
+            let paragraphChildren = [];
+            if (activeImg) {
+                const targetW = isColspan ? 700 : 346;
+                const croppedDataUrl = await cropImageToTargetRatio(activeImg.dataUrl, targetW, targetH);
+
+                paragraphChildren = [
+                    new ImageRun({
+                        data: dataUrlToUint8Array(croppedDataUrl),
+                        transformation: {
+                            width: targetW,
+                            height: targetH
+                        },
+                        type: 'jpg'
+                    })
+                ];
+            } else {
+                paragraphChildren = [
+                    new TextRun({
+                        text: `Gambar ${place.id}`,
+                        size: 22,
+                        color: '666666',
+                        font: 'Calibri'
+                    })
+                ];
+            }
+
+            return new TableCell({
+                columnSpan: isColspan ? 2 : 1,
+                width: { size: isColspan ? 100 : 50, type: WidthType.PERCENTAGE },
+                borders,
+                verticalAlign: VerticalAlign.CENTER,
+                margins: { top: 40, bottom: 40, left: 40, right: 40 },
+                children: [
+                    new Paragraph({
+                        alignment: AlignmentType.CENTER,
+                        spacing: { before: activeImg ? 0 : Math.round(targetH * 4), after: activeImg ? 0 : Math.round(targetH * 4) },
+                        children: paragraphChildren
+                    })
+                ]
+            });
+        }
+
+        function buildDocxNameCell(place, isColspan, borders, lib) {
+            const { TableCell, Paragraph, TextRun, AlignmentType, VerticalAlign, WidthType } = lib;
+            const text = place.name.trim() !== '' ? place.name.trim() : 'Nama Tempat';
+
+            return new TableCell({
+                columnSpan: isColspan ? 2 : 1,
+                width: { size: isColspan ? 100 : 50, type: WidthType.PERCENTAGE },
+                borders,
+                verticalAlign: VerticalAlign.CENTER,
+                margins: { top: 90, bottom: 90, left: 120, right: 120 },
+                children: [
+                    new Paragraph({
+                        alignment: AlignmentType.CENTER,
+                        children: [
+                            new TextRun({
+                                text: text,
+                                bold: true,
+                                size: 22, // 11pt
+                                font: 'Calibri',
+                                color: '000000'
+                            })
+                        ]
+                    })
+                ]
+            });
+        }
+
+        // =========================
+        // RESET DATA
+        // =========================
+        function resetAllData() {
+            state.count = DEFAULT_COUNT;
+            state.dateValue = '2026-12-18';
+            state.reuseUsedImages = false;
+            state.aiEditEnabled = false;
+            document.getElementById('inputTanggal').value = state.dateValue;
+            document.getElementById('toggleReuse').checked = false;
+            const toggleAI = document.getElementById('toggleAI');
+            toggleAI.checked = false;
+            toggleAI.disabled = true;
+            document.getElementById('aiToggleNotice').classList.add('hidden');
+
+            state.places.forEach(p => {
+                p.name = '';
+                p.stock = [];
+                p.activeUid = null;
+            });
+
+            renderCountButtons();
+            renderForms();
+            renderPreview();
+            showToast('Semua data berhasil direset.', 'info');
+        }
+
+        // =========================
+        // INISIALISASI
+        // =========================
+        document.addEventListener('DOMContentLoaded', () => {
+            const inputTanggal = document.getElementById('inputTanggal');
+            inputTanggal.value = state.dateValue;
+
+            inputTanggal.addEventListener('input', (e) => {
+                state.dateValue = e.target.value;
+                renderPreview();
+            });
+
+            // Sakelar Reuse & AI
+            const toggleReuse = document.getElementById('toggleReuse');
+            const toggleAI = document.getElementById('toggleAI');
+            const aiToggleNotice = document.getElementById('aiToggleNotice');
+
+            toggleReuse.addEventListener('change', (e) => {
+                state.reuseUsedImages = e.target.checked;
+                if (!state.reuseUsedImages) {
+                    state.aiEditEnabled = false;
+                    toggleAI.checked = false;
+                    toggleAI.disabled = true;
+                    aiToggleNotice.classList.add('hidden');
+                } else {
+                    toggleAI.disabled = false;
+                    aiToggleNotice.classList.add('hidden');
+                }
+                state.places.forEach(p => selectBestImageForPlace(p, false));
+                renderForms();
+                renderPreview();
+            });
+
+            toggleAI.addEventListener('change', (e) => {
+                if (!state.reuseUsedImages) {
+                    e.target.checked = false;
+                    state.aiEditEnabled = false;
+                    aiToggleNotice.classList.remove('hidden');
+                    showToast('Aktifkan fitur Reuse terlebih dahulu untuk menggunakan Edit Warna Baju AI.', 'info');
+                    return;
+                }
+                state.aiEditEnabled = e.target.checked;
+                renderForms();
+            });
+
+            document.getElementById('btnRotateStock').addEventListener('click', () => {
+                for (let i = 0; i < state.count; i++) {
+                    selectBestImageForPlace(state.places[i], true);
+                }
+                renderForms();
+                renderPreview();
+                showToast('Stok foto untuk semua lokasi telah dirotasi.', 'info');
+            });
+
+            document.getElementById('btnDownload').addEventListener('click', generateDocx);
+
+            const resetModal = document.getElementById('resetModal');
+            document.getElementById('btnReset').addEventListener('click', () => {
+                resetModal.classList.remove('hidden');
+                resetModal.classList.add('flex');
+            });
+            document.getElementById('btnCancelReset').addEventListener('click', () => {
+                resetModal.classList.add('hidden');
+                resetModal.classList.remove('flex');
+            });
+            document.getElementById('btnConfirmReset').addEventListener('click', () => {
+                resetModal.classList.add('hidden');
+                resetModal.classList.remove('flex');
+                resetAllData();
+            });
+
+            renderCountButtons();
+            renderForms();
+            renderPreview();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
