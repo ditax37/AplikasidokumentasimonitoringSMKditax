@@ -185,6 +185,25 @@
                                 <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:bg-indigo-600 peer-disabled:opacity-60 transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
                             </div>
                         </label>
+
+                        <!-- Input Gemini API Key (Untuk hosting di GitHub Pages / luar Canvas) -->
+                        <div class="pt-2 border-t border-slate-200/80 space-y-1.5">
+                            <label for="inputApiKey" class="block text-[11px] font-semibold text-slate-700">
+                                Gemini API Key <span class="font-normal text-slate-500">(Wajib untuk GitHub Pages)</span>
+                            </label>
+                            <div class="flex items-center gap-1.5">
+                                <input type="password" id="inputApiKey"
+                                    placeholder="Masukkan API Key AI Studio..."
+                                    class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition">
+                                <button id="btnToggleApiKeyVis" type="button" title="Tampilkan/Sembunyikan API Key"
+                                    class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 text-xs transition cursor-pointer shrink-0">
+                                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                            <p class="text-[10px] text-slate-500">
+                                Disimpan aman di browser Anda (<code>localStorage</code>). Dapatkan gratis di <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline font-medium">Google AI Studio</a>.
+                            </p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -273,6 +292,7 @@
             dateValue: '2026-12-18', // format YYYY-MM-DD untuk input[type=date]
             reuseUsedImages: false,
             aiEditEnabled: false,
+            apiKey: localStorage.getItem('gemini_api_key') || '',
             places: Array.from({ length: MAX_PLACES }, (_, i) => ({
                 id: i + 1,
                 name: '',
@@ -513,7 +533,7 @@
                 const base64Data = sourceUrl.split(',')[1];
                 const mimeType = item.mime || 'image/jpeg';
 
-                const apiKey = "";
+                const apiKey = (state.apiKey || '').trim();
                 const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
 
                 const payload = {
@@ -541,6 +561,10 @@
                 });
 
                 const result = await response.json();
+                if (!response.ok) {
+                    const errMsg = result?.error?.message || `HTTP ${response.status}`;
+                    throw new Error(errMsg);
+                }
                 const part = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
 
                 if (!part || !part.inlineData?.data) {
@@ -568,7 +592,8 @@
                 showToast(`Warna baju pada foto Tempat ${placeIndex + 1} berhasil diedit AI!`);
             } catch (err) {
                 console.error(err);
-                showToast('Gagal mengedit warna baju dengan AI. Coba lagi nanti.', 'error');
+                const msg = (err && err.message) ? err.message : 'Coba lagi nanti.';
+                showToast(`Gagal mengedit warna baju: ${msg}`, 'error');
             } finally {
                 item.aiLoading = false;
                 renderForms();
@@ -1241,6 +1266,25 @@
             const toggleReuse = document.getElementById('toggleReuse');
             const toggleAI = document.getElementById('toggleAI');
             const aiToggleNotice = document.getElementById('aiToggleNotice');
+            const inputApiKey = document.getElementById('inputApiKey');
+            const btnToggleApiKeyVis = document.getElementById('btnToggleApiKeyVis');
+
+            if (inputApiKey) {
+                inputApiKey.value = state.apiKey;
+                inputApiKey.addEventListener('input', (e) => {
+                    state.apiKey = e.target.value.trim();
+                    localStorage.setItem('gemini_api_key', state.apiKey);
+                });
+            }
+
+            if (btnToggleApiKeyVis && inputApiKey) {
+                btnToggleApiKeyVis.addEventListener('click', () => {
+                    const isPassword = inputApiKey.type === 'password';
+                    inputApiKey.type = isPassword ? 'text' : 'password';
+                    btnToggleApiKeyVis.innerHTML = `<i data-lucide="${isPassword ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>`;
+                    lucide.createIcons();
+                });
+            }
 
             toggleReuse.addEventListener('change', (e) => {
                 state.reuseUsedImages = e.target.checked;
